@@ -1,0 +1,58 @@
+{
+    "name": "localbridge",
+    "version": "1.0.0",
+    "description": "A reliable localhost tunneling solution to securely expose your local development server to the internet",
+    "main": "lib/index.js",
+    "bin": {
+        "localbridge": "bin/cli.js",
+        "lb": "bin/cli.js"
+    },
+    "scripts": {
+        "start": "node bin/cli.js",
+        "server": "node lib/server.js",
+        "test": "node test/test.js",
+        "prepublishOnly": "npm test"
+    },
+    "keywords": [
+        "tunnel",
+        "localhost",
+        "ngrok",
+        "localtunnel",
+        "port-forwarding",
+        "development",
+        "proxy",
+        "https",
+        "secure",
+        "cli"
+    ],
+    "author": "Your Name <your.email@example.com>",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/yourusername/localbridge.git"
+    },
+    "homepage": "https://github.com/yourusername/localbridge#readme",
+    "bugs": {
+        "url": "https://github.com/yourusername/localbridge/issues"
+    },
+    "engines": {
+        "node": ">=14.0.0"
+    },
+    "dependencies": {
+        "chalk": "^4.1.2",
+        "commander": "^9.4.1",
+        "compression": "^1.7.4",
+        "cors": "^2.8.5",
+        "express": "^4.18.2",
+        "helmet": "^6.0.1",
+        "uuid": "^9.0.0",
+        "ws": "^8.14.2"
+    },
+    "devDependencies": {},
+    "files": [
+        "bin/",
+        "lib/",
+        "README.md",
+        "LICENSE"
+    ]
+}
