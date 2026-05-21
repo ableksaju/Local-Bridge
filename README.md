@@ -2,10 +2,10 @@
 
 A reliable, self-hosted localhost tunneling solution to securely expose your local development server to the internet. Similar to ngrok and localtunnel, but designed to be more reliable and user-friendly.
 
-![npm](https://img.shields.io/npm/v/localbridge)
-![npm](https://img.shields.io/npm/dm/localbridge)
-![Node.js](https://img.shields.io/node/v/localbridge)
-![License](https://img.shields.io/npm/l/localbridge)
+![npm](https://img.shields.io/npm/v/@ableksaju/local-bridge)
+![npm](https://img.shields.io/npm/dm/@ableksaju/local-bridge)
+![Node.js](https://img.shields.io/node/v/@ableksaju/local-bridge)
+![License](https://img.shields.io/npm/l/@ableksaju/local-bridge)
 
 ## Features
 
@@ -22,13 +22,13 @@ A reliable, self-hosted localhost tunneling solution to securely expose your loc
 ## Installation
 
 ```bash
-npm install -g localbridge
+npm install -g @ableksaju/local-bridge
 ```
 
 Or as a local dependency:
 
 ```bash
-npm install localbridge
+npm install @ableksaju/local-bridge
 ```
 
 ## Quick Start
@@ -124,7 +124,7 @@ localbridge list
 LocalBridge can also be used as a Node.js module:
 
 ```javascript
-const localbridge = require('localbridge');
+const localbridge = require('@ableksaju/local-bridge');
 
 // Create a tunnel
 const client = await localbridge.tunnel(3000, {
@@ -142,7 +142,7 @@ setTimeout(() => {}, Infinity);
 ### Starting a Server Programmatically
 
 ```javascript
-const localbridge = require('localbridge');
+const localbridge = require('@ableksaju/local-bridge');
 
 const server = await localbridge.createServer({
     port: 8080,
@@ -155,7 +155,7 @@ console.log('Server started');
 ### Using Classes Directly
 
 ```javascript
-const { LocalBridgeServer, LocalBridgeClient } = require('localbridge');
+const { LocalBridgeServer, LocalBridgeClient } = require('@ableksaju/local-bridge');
 
 // Create server
 const server = new LocalBridgeServer({ port: 8080 });
@@ -299,8 +299,8 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 If you encounter any issues or have questions:
 
-- Open an issue on [GitHub](https://github.com/yourusername/localbridge/issues)
-- Check the [documentation](https://github.com/yourusername/localbridge#readme)
+- Open an issue on [GitHub](https://github.com/ableksaju/Local-Bridge/issues)
+- Check the [documentation](https://github.com/ableksaju/Local-Bridge#readme)
 
 ## Changelog
 

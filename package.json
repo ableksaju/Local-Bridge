@@ -1,5 +1,5 @@
 {
-    "name": "localbridge",
+    "name": "@ableksaju/local-bridge",
     "version": "1.0.0",
     "description": "A reliable localhost tunneling solution to securely expose your local development server to the internet",
     "main": "lib/index.js",
@@ -25,15 +25,15 @@
         "secure",
         "cli"
     ],
-    "author": "Your Name <your.email@example.com>",
+    "author": "Able K Saju <ableksaju3@gmail.com>",
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "https://github.com/yourusername/localbridge.git"
+        "url": "git+https://github.com/ableksaju/Local-Bridge.git"
     },
-    "homepage": "https://github.com/yourusername/localbridge#readme",
+    "homepage": "https://github.com/ableksaju/Local-Bridge#readme",
     "bugs": {
-        "url": "https://github.com/yourusername/localbridge/issues"
+        "url": "https://github.com/ableksaju/Local-Bridge/issues"
     },
     "engines": {
         "node": ">=14.0.0"
