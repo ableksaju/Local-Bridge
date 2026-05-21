@@ -54,7 +54,9 @@ async function runTests() {
         const server = new LocalBridgeServer({
             port: serverPort,
             host: '127.0.0.1',
-            domain: 'localhost'
+            domain: 'localhost',
+            publicProtocol: 'https',
+            publicPort: 443
         });
 
         await server.start();
@@ -83,7 +85,7 @@ async function runTests() {
         // Test 4: Verify tunnel status
         console.log(chalk.yellow('Test 4: Checking tunnel status...'));
         const status = client.getStatus();
-        if (status.connected && status.publicUrl) {
+        if (status.connected && status.publicUrl === 'https://testapp.localhost') {
             console.log(chalk.green('  ✓ Tunnel status is correct\n'));
             passed++;
         } else {

@@ -6,8 +6,11 @@
  */
 
 const { program } = require('commander');
+const fs = require('fs');
 const http = require('http');
 const https = require('https');
+const os = require('os');
+const path = require('path');
 const chalkModule = require('chalk');
 const chalk = chalkModule.default || chalkModule;
 const pkg = require('../package.json');
@@ -17,9 +20,30 @@ const LocalBridgeServer = require('../lib/server');
 const LocalBridgeClient = require('../lib/client');
 
 // Default configuration
-const DEFAULT_SERVER_PORT = 8080;
-const DEFAULT_SERVER_HOST = '0.0.0.0';
-const DEFAULT_DOMAIN = 'localhost';
+const DEFAULT_SERVER_PORT = parseInt(process.env.PORT || process.env.LOCALBRIDGE_PORT || '8080', 10);
+const DEFAULT_SERVER_HOST = process.env.HOST || process.env.LOCALBRIDGE_HOST || '0.0.0.0';
+const DEFAULT_DOMAIN = process.env.LOCALBRIDGE_DOMAIN || 'localhost';
+const CONFIG_DIR = path.join(os.homedir(), '.localbridge');
+const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
+const DEFAULT_PUBLIC_PROTOCOL = process.env.LOCALBRIDGE_PUBLIC_PROTOCOL || (process.env.RENDER ? 'https' : 'http');
+const DEFAULT_PUBLIC_PORT = process.env.LOCALBRIDGE_PUBLIC_PORT ||
+    (DEFAULT_PUBLIC_PROTOCOL === 'https' ? '443' : String(DEFAULT_SERVER_PORT));
+
+function readConfig() {
+    try {
+        return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+    } catch (error) {
+        return {};
+    }
+}
+
+function writeConfig(config) {
+    fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2) + '\n');
+}
+
+const config = readConfig();
+const DEFAULT_CLIENT_SERVER = process.env.LOCALBRIDGE_SERVER_URL || config.serverUrl || 'ws://127.0.0.1:8080';
 
 function getJson(requestUrl) {
     return new Promise((resolve, reject) => {
@@ -53,10 +77,70 @@ function getJson(requestUrl) {
     });
 }
 
+function parsePort(port) {
+    const parsed = parseInt(port, 10);
+
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+        throw new Error('Port must be a number between 1 and 65535');
+    }
+
+    return parsed;
+}
+
+function createTunnel(port, options) {
+    const client = new LocalBridgeClient({
+        serverUrl: options.server,
+        localPort: parsePort(port),
+        localHost: options.host,
+        subdomain: options.subdomain,
+        authToken: options.auth,
+        protocol: options.protocol
+    });
+
+    process.on('SIGINT', () => {
+        console.log('\n' + chalk.yellow('Shutting down tunnel...'));
+        client.close();
+        process.exit(0);
+    });
+
+    process.on('SIGTERM', () => {
+        client.close();
+        process.exit(0);
+    });
+
+    return client.connect()
+        .then(() => {
+            console.log(chalk.green('Tunnel is active. Press Ctrl+C to stop.'));
+        });
+}
+
 program
     .name('localbridge')
     .description('A reliable localhost tunneling solution to securely expose your local development server to the internet')
-    .version(pkg.version);
+    .version(pkg.version)
+    .argument('[port]', 'Local port to tunnel')
+    .option('-s, --subdomain <subdomain>', 'Custom subdomain for the tunnel')
+    .option('--server <url>', 'LocalBridge server URL', DEFAULT_CLIENT_SERVER)
+    .option('--host <host>', 'Local host to forward to', 'localhost')
+    .option('--protocol <protocol>', 'Protocol for local server (http or https)', 'http')
+    .option('--auth <token>', 'Authentication token for the tunnel')
+    .action(async(port, options) => {
+        if (!port) {
+            program.outputHelp();
+            console.log('\n' + chalk.green('Quick Start:\n'));
+            console.log(chalk.white('  Tunnel a local app: ') + chalk.yellow('localbridge 3000 --subdomain myapp'));
+            console.log(chalk.white('  Start a server:     ') + chalk.yellow('localbridge server\n'));
+            return;
+        }
+
+        try {
+            console.log(chalk.cyan('Connecting to LocalBridge server...'));
+            await createTunnel(port, options);
+        } catch (error) {
+            console.error(chalk.red('Failed to create tunnel:'), error.message);
+            process.exit(1);
+        }
+    });
 
 // Start a tunnel (client mode)
 program
@@ -64,38 +148,14 @@ program
     .alias('t')
     .description('Create a tunnel to a local port')
     .option('-s, --subdomain <subdomain>', 'Custom subdomain for the tunnel')
-    .option('--server <url>', 'LocalBridge server URL', 'ws://localhost:8080')
+    .option('--server <url>', 'LocalBridge server URL', DEFAULT_CLIENT_SERVER)
     .option('--host <host>', 'Local host to forward to', 'localhost')
     .option('--protocol <protocol>', 'Protocol for local server (http or https)', 'http')
     .option('--auth <token>', 'Authentication token for the tunnel')
     .action(async(port, options) => {
-        const client = new LocalBridgeClient({
-            serverUrl: options.server,
-            localPort: parseInt(port),
-            localHost: options.host,
-            subdomain: options.subdomain,
-            authToken: options.auth,
-            protocol: options.protocol
-        });
-
-        // Handle graceful shutdown
-        process.on('SIGINT', () => {
-            console.log('\n' + chalk.yellow('Shutting down tunnel...'));
-            client.close();
-            process.exit(0);
-        });
-
-        process.on('SIGTERM', () => {
-            client.close();
-            process.exit(0);
-        });
-
         try {
             console.log(chalk.cyan('Connecting to LocalBridge server...'));
-            const publicUrl = await client.connect();
-
-            // Keep the process running
-            console.log(chalk.green('Tunnel is active. Press Ctrl+C to stop.'));
+            await createTunnel(port, options);
         } catch (error) {
             console.error(chalk.red('Failed to create tunnel:'), error.message);
             process.exit(1);
@@ -110,11 +170,15 @@ program
     .option('-p, --port <port>', 'Server port', String(DEFAULT_SERVER_PORT))
     .option('-h, --host <host>', 'Server host', DEFAULT_SERVER_HOST)
     .option('-d, --domain <domain>', 'Domain for tunnels', DEFAULT_DOMAIN)
+    .option('--public-protocol <protocol>', 'Protocol for public tunnel URLs', DEFAULT_PUBLIC_PROTOCOL)
+    .option('--public-port <port>', 'Public port for tunnel URLs', DEFAULT_PUBLIC_PORT)
     .action(async(options) => {
         const server = new LocalBridgeServer({
-            port: parseInt(options.port),
+            port: parsePort(options.port),
             host: options.host,
-            domain: options.domain
+            domain: options.domain,
+            publicProtocol: options.publicProtocol,
+            publicPort: parsePort(options.publicPort)
         });
 
         // Handle graceful shutdown
@@ -146,7 +210,7 @@ program
     .option('--protocol <protocol>', 'Protocol for local server (http or https)', 'http')
     .option('--server-port <port>', 'Server port', String(DEFAULT_SERVER_PORT))
     .action(async(port, options) => {
-        const serverPort = parseInt(options.serverPort);
+        const serverPort = parsePort(options.serverPort);
 
         // Start the server
         const server = new LocalBridgeServer({
@@ -163,8 +227,8 @@ program
 
             // Start the client
             const client = new LocalBridgeClient({
-                serverUrl: 'ws://localhost:' + serverPort,
-                localPort: parseInt(port),
+                serverUrl: 'ws://127.0.0.1:' + serverPort,
+                localPort: parsePort(port),
                 localHost: options.host,
                 subdomain: options.subdomain,
                 protocol: options.protocol
@@ -221,24 +285,44 @@ program
         }
     });
 
+// Save default server URL
+program
+    .command('config [serverUrl]')
+    .description('Show or set the default LocalBridge server URL')
+    .action((serverUrl) => {
+        if (!serverUrl) {
+            console.log(chalk.green('Default server: ') + chalk.cyan(DEFAULT_CLIENT_SERVER));
+            console.log(chalk.gray('Config file: ' + CONFIG_FILE));
+            return;
+        }
+
+        const nextConfig = Object.assign({}, readConfig(), { serverUrl });
+        writeConfig(nextConfig);
+
+        console.log(chalk.green('Default server saved: ') + chalk.cyan(serverUrl));
+        console.log(chalk.white('Now run: ') + chalk.yellow('localbridge 3000 --subdomain myapp'));
+    });
+
 // List command help
 program
     .command('list')
     .description('List all available commands')
     .action(() => {
         console.log(chalk.green('\nLocalBridge Commands:\n'));
+        console.log(chalk.cyan('  <port>           ') + 'Create a tunnel to a local port');
         console.log(chalk.cyan('  tunnel <port>    ') + 'Create a tunnel to a local port');
         console.log(chalk.cyan('  server           ') + 'Start the LocalBridge server');
         console.log(chalk.cyan('  start <port>     ') + 'Start both server and tunnel (local testing)');
         console.log(chalk.cyan('  status           ') + 'Show status of active tunnels');
+        console.log(chalk.cyan('  config <url>     ') + 'Save the default hosted server URL');
         console.log(chalk.cyan('  help             ') + 'Show help for a command\n');
 
         console.log(chalk.green('Examples:\n'));
         console.log(chalk.white('  # Start a tunnel to port 3000'));
-        console.log(chalk.yellow('  localbridge tunnel 3000\n'));
+        console.log(chalk.yellow('  localbridge 3000\n'));
 
         console.log(chalk.white('  # Start a tunnel with custom subdomain'));
-        console.log(chalk.yellow('  localbridge tunnel 3000 --subdomain myapp\n'));
+        console.log(chalk.yellow('  localbridge 3000 --subdomain myapp\n'));
 
         console.log(chalk.white('  # Start the server only'));
         console.log(chalk.yellow('  localbridge server --port 8080\n'));
@@ -249,12 +333,3 @@ program
 
 // Parse and run
 program.parse(process.argv);
-
-// Show help if no command provided
-if (!process.argv.slice(2).length) {
-    program.outputHelp();
-    console.log('\n' + chalk.green('Quick Start:\n'));
-    console.log(chalk.white('  1. Start the server: ') + chalk.yellow('localbridge server'));
-    console.log(chalk.white('  2. In another terminal: ') + chalk.yellow('localbridge tunnel 3000\n'));
-    console.log(chalk.white('  Or use combined mode: ') + chalk.yellow('localbridge start 3000\n'));
-}

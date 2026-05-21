@@ -1,6 +1,6 @@
 {
     "name": "@able_k_saju/local-bridge",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "A reliable localhost tunneling solution to securely expose your local development server to the internet",
     "main": "lib/index.js",
     "bin": {

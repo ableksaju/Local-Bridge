@@ -33,32 +33,58 @@ npm install @able_k_saju/local-bridge
 
 ## Quick Start
 
-### Option 1: Combined Mode (For Local Testing)
+### Tunnel a Local App
+
+If you already have a LocalBridge server running locally or configured with
+`LOCALBRIDGE_SERVER_URL`, tunnel your local app with:
+
+```bash
+localbridge 3000 --subdomain myapp
+```
+
+The CLI command stays `localbridge` even though the npm package is scoped.
+
+### Local Testing
 
 Start both server and tunnel in one command:
 
 ```bash
-localbridge start 3000
+localbridge start 3000 --subdomain myapp
 ```
 
-This will:
-1. Start the LocalBridge server on port 8080
-2. Create a tunnel to your local port 3000
-3. Provide you with a public URL
-
-### Option 2: Separate Server and Client (For Production)
+### Hosted Server
 
 **Terminal 1 - Start the server:**
 ```bash
-localbridge server --port 8080 --domain your-domain.com
+localbridge server --domain bridge.example.com --public-protocol https --public-port 443
 ```
 
 **Terminal 2 - Create a tunnel:**
 ```bash
-localbridge tunnel 3000 --server ws://your-server.com:8080
+localbridge 3000 --subdomain myapp --server wss://bridge.example.com
 ```
 
+To avoid typing `--server` every time, set:
+
+```bash
+localbridge config wss://bridge.example.com
+localbridge 3000 --subdomain myapp
+```
+
+You can also use `LOCALBRIDGE_SERVER_URL=wss://bridge.example.com` in
+automation or CI.
+
 ## CLI Commands
+
+### `<port>`
+Create a tunnel to a local port.
+
+```bash
+localbridge 3000
+localbridge 3000 --subdomain myapp
+localbridge 3000 --server wss://bridge.example.com
+localbridge 3000 --host 192.168.1.100 --protocol https
+```
 
 ### `tunnel <port>` (alias: `t`)
 Create a tunnel to a local port.
@@ -66,13 +92,13 @@ Create a tunnel to a local port.
 ```bash
 localbridge tunnel 3000
 localbridge tunnel 3000 --subdomain myapp
-localbridge tunnel 3000 --server ws://custom-server.com:8080
+localbridge tunnel 3000 --server wss://bridge.example.com
 localbridge tunnel 3000 --host 192.168.1.100 --protocol https
 ```
 
 **Options:**
 - `-s, --subdomain <subdomain>` - Custom subdomain for the tunnel
-- `--server <url>` - LocalBridge server URL (default: `ws://localhost:8080`)
+- `--server <url>` - LocalBridge server URL (default: `LOCALBRIDGE_SERVER_URL` or `ws://127.0.0.1:8080`)
 - `--host <host>` - Local host to forward to (default: `localhost`)
 - `--protocol <protocol>` - Protocol for local server: http or https (default: `http`)
 - `--auth <token>` - Authentication token for the tunnel
@@ -83,12 +109,15 @@ Start the LocalBridge server.
 ```bash
 localbridge server
 localbridge server --port 9000 --domain my-tunnels.com
+localbridge server --domain bridge.example.com --public-protocol https --public-port 443
 ```
 
 **Options:**
 - `-p, --port <port>` - Server port (default: `8080`)
 - `-h, --host <host>` - Server host (default: `0.0.0.0`)
 - `-d, --domain <domain>` - Domain for tunnels (default: `localhost`)
+- `--public-protocol <protocol>` - Protocol shown in public tunnel URLs (default: `http`, or `https` on Render)
+- `--public-port <port>` - Public port shown in tunnel URLs (default: server port, or `443` for HTTPS)
 
 ### `start <port>` (alias: `run`)
 Start both server and tunnel (for local testing).
@@ -110,6 +139,14 @@ Show status of active tunnels.
 ```bash
 localbridge status
 localbridge status --server http://custom-server.com:8080
+```
+
+### `config [serverUrl]`
+Show or save the default hosted LocalBridge server URL.
+
+```bash
+localbridge config
+localbridge config wss://bridge.example.com
 ```
 
 ### `list`
@@ -210,9 +247,21 @@ One of the key advantages of LocalBridge is that you can host your own server, g
 ### HTTPS Support
 
 For production use, you should:
-1. Use a reverse proxy (like Nginx) in front of the LocalBridge server
-2. Configure SSL/TLS certificates
-3. Use `wss://` (WebSocket Secure) instead of `ws://`
+1. Deploy LocalBridge as a long-running Node.js web service
+2. Point both `bridge.example.com` and `*.bridge.example.com` to that service
+3. Use HTTPS/WSS at the public edge
+4. Start the server with `--public-protocol https --public-port 443`
+
+Render is a good fit because it supports long-running Node.js web services and
+WebSockets. Vercel and Netlify serverless functions are not a good fit for the
+LocalBridge server because the tunnel depends on persistent WebSocket
+connections.
+
+Example Render start command:
+
+```bash
+localbridge server --port $PORT --domain bridge.example.com --public-protocol https --public-port 443
+```
 
 ## Architecture
 
