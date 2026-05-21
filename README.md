@@ -2,10 +2,10 @@
 
 A reliable, self-hosted localhost tunneling solution to securely expose your local development server to the internet. Similar to ngrok and localtunnel, but designed to be more reliable and user-friendly.
 
-![npm](https://img.shields.io/npm/v/@ableksaju/local-bridge)
-![npm](https://img.shields.io/npm/dm/@ableksaju/local-bridge)
-![Node.js](https://img.shields.io/node/v/@ableksaju/local-bridge)
-![License](https://img.shields.io/npm/l/@ableksaju/local-bridge)
+![npm](https://img.shields.io/npm/v/@able_k_saju/local-bridge)
+![npm](https://img.shields.io/npm/dm/@able_k_saju/local-bridge)
+![Node.js](https://img.shields.io/node/v/@able_k_saju/local-bridge)
+![License](https://img.shields.io/npm/l/@able_k_saju/local-bridge)
 
 ## Features
 
@@ -22,13 +22,13 @@ A reliable, self-hosted localhost tunneling solution to securely expose your loc
 ## Installation
 
 ```bash
-npm install -g @ableksaju/local-bridge
+npm install -g @able_k_saju/local-bridge
 ```
 
 Or as a local dependency:
 
 ```bash
-npm install @ableksaju/local-bridge
+npm install @able_k_saju/local-bridge
 ```
 
 ## Quick Start
@@ -124,7 +124,7 @@ localbridge list
 LocalBridge can also be used as a Node.js module:
 
 ```javascript
-const localbridge = require('@ableksaju/local-bridge');
+const localbridge = require('@able_k_saju/local-bridge');
 
 // Create a tunnel
 const client = await localbridge.tunnel(3000, {
@@ -142,7 +142,7 @@ setTimeout(() => {}, Infinity);
 ### Starting a Server Programmatically
 
 ```javascript
-const localbridge = require('@ableksaju/local-bridge');
+const localbridge = require('@able_k_saju/local-bridge');
 
 const server = await localbridge.createServer({
     port: 8080,
@@ -155,7 +155,7 @@ console.log('Server started');
 ### Using Classes Directly
 
 ```javascript
-const { LocalBridgeServer, LocalBridgeClient } = require('@ableksaju/local-bridge');
+const { LocalBridgeServer, LocalBridgeClient } = require('@able_k_saju/local-bridge');
 
 // Create server
 const server = new LocalBridgeServer({ port: 8080 });
